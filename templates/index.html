@@ -1438,6 +1438,101 @@ function calcBatchRow(rowKey) {
   document.getElementById(`batchAmt${rowKey}`).textContent = amt.toFixed(2);
 }
 
+// ===== 批量录入键盘导航 =====
+// 原始数据框：Tab 跳到下一行原始数据框；Shift+Tab 跳上一行；↑/↓ 切换本行单价
+function cycleRowPrice(rowKey, list, selectFn, dir) {
+  if (!list.length) return;
+  const btns = [...document.querySelectorAll(`.price-mini[data-row="${rowKey}"]`)];
+  const cur = btns.find(b => b.classList.contains('active'));
+  let idx = cur ? list.indexOf(parseInt(cur.dataset.price)) : 0;
+  if (idx < 0) idx = 0;
+  selectFn(rowKey, list[(idx + dir + list.length) % list.length]);
+}
+
+document.getElementById('batchBody').addEventListener('keydown', e => {
+  const input = e.target;
+  if (!(input instanceof HTMLInputElement) || !input.id.startsWith('batchRaw')) return;
+  const row = input.closest('.brow');
+  if (!row) return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    cycleRowPrice(row.dataset.row, prices, batchSelectPrice, e.key === 'ArrowDown' ? 1 : -1);
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const rows = [...document.querySelectorAll('#batchBody .brow')];
+  const idx = rows.indexOf(row);
+  if (e.shiftKey) {
+    if (idx > 0) {
+      e.preventDefault();
+      document.getElementById('batchRaw' + rows[idx - 1].dataset.row).focus();
+    }
+  } else if (idx < rows.length - 1) {
+    e.preventDefault();
+    document.getElementById('batchRaw' + rows[idx + 1].dataset.row).focus();
+  } else {
+    e.preventDefault();
+    document.getElementById('batchSubmitBtn').focus();
+  }
+});
+
+document.getElementById('batchSubmitBtn').addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !e.shiftKey) return;
+  const rows = document.querySelectorAll('#batchBody .brow');
+  if (!rows.length) return;
+  e.preventDefault();
+  document.getElementById('batchRaw' + rows[rows.length - 1].dataset.row).focus();
+});
+
+document.getElementById('extrasInputBody').addEventListener('keydown', e => {
+  const input = e.target;
+  if (!(input instanceof HTMLInputElement) || !input.id.startsWith('extrasRaw')) return;
+  const row = input.closest('.erow');
+  if (!row) return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    cycleRowPrice(row.dataset.row, extrasPrices, setExtrasRowPrice, e.key === 'ArrowDown' ? 1 : -1);
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const rows = [...document.querySelectorAll('#extrasInputBody .erow')];
+  const idx = rows.indexOf(row);
+  if (e.shiftKey) {
+    if (idx > 0) {
+      e.preventDefault();
+      document.getElementById('extrasRaw' + rows[idx - 1].dataset.row).focus();
+    }
+    return;
+  }
+  if (idx < rows.length - 1) {
+    e.preventDefault();
+    document.getElementById('extrasRaw' + rows[idx + 1].dataset.row).focus();
+    return;
+  }
+  // 最后一行：已填内容则自动添加一行并跳到新行日期框；空行则跳到提交按钮
+  e.preventDefault();
+  if (!input.value.trim()) {
+    document.getElementById('extrasSubmitBtn').focus();
+    return;
+  }
+  addExtrasRow();
+  const newRows = document.querySelectorAll('#extrasInputBody .erow');
+  const lastRow = newRows[newRows.length - 1];
+  if (newRows.length > rows.length && lastRow) {
+    document.getElementById('extrasDate' + lastRow.dataset.row).focus();
+  } else {
+    document.getElementById('extrasSubmitBtn').focus();
+  }
+});
+
+document.getElementById('extrasSubmitBtn').addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !e.shiftKey) return;
+  const rows = document.querySelectorAll('#extrasInputBody .erow');
+  if (!rows.length) return;
+  e.preventDefault();
+  document.getElementById('extrasRaw' + rows[rows.length - 1].dataset.row).focus();
+});
+
 async function submitBatch() {
   const [year, month] = currentMonth.split('-').map(Number);
   const rows = document.querySelectorAll('#batchBody .brow');
