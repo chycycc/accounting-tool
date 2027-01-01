@@ -53,7 +53,8 @@ FLASK_DEBUG=0 python app.py       # PowerShell: $env:FLASK_DEBUG='0'; python app
 
 完整接口表见 [README.md](README.md)。要点：
 
-- 记录更新接口（`PUT /api/records/<id>`、`PUT /api/extras/records/<id>`）只接受 `raw` 和 `price`，服务端重算 `kg`；`kg <= 0` 返回 400。
+- 记录更新接口（`PUT /api/records/<id>`、`PUT /api/extras/records/<id>`）接受 `raw`、`price`，以及可选的 `date`（号期）和 `month`（目标月份 `YYYY-MM`）；服务端重算 `kg`，`kg <= 0` 返回 400。**数据不变量：`date` 前缀必须等于所属月份的月数字**（如 `2026-11` 下只能是 `11.D`），改 `month` 时服务端同步改写号期前缀（日不变），日不能超过目标月天数；校验逻辑在 `normalize_date_for_month` / `update_record_in`（[app.py](app.py)）。
+- 编辑/删除的撤销不设专门接口：前端用原有 `POST` / `/batch` 按原 `month/date/raw/price` 重新写入（记录 id 会变）。
 - 批量添加（`POST /api/records/batch`、`POST /api/extras/records/batch`）会跳过无效行并返回 `skipped`/`skipped_items`，前端据此提示。
 - 记录 `id` 是 `uuid4()[:8]`；所有按 id 的增删改都会**遍历所有月份**查找（id 全局唯一，不按月份限定）。
 - Excel 导出（`/api/export` 月份、`/api/export_report` 年度）写的是**公式**（如 `=C2/1000`、`=SUM(...)`）而非计算结果，用 openpyxl 在内存生成。列偏移是手工硬编码的（如额外账本区从 H 列 `ex0=8` 开始，公式引用 `J/K/L/M` 列），改列布局时必须同步所有公式引用。

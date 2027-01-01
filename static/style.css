@@ -1042,3 +1042,284 @@ tbody tr:nth-child(even):hover td { background: var(--accent-dim); }
   .toolbar .btn-group .btn { font-size: 12.5px; padding: 8px 10px; }
   .tab { font-size: 12.5px; }
 }
+
+/* ---------- 非本月警告条 ---------- */
+.month-warn {
+  background: #B45309;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 12px;
+  text-align: center;
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+}
+.modal-body .month-warn { margin: 0; border-radius: 0; }
+.modal-body > .month-warn { padding: 10px 14px; font-size: 14px; }
+
+/* ---------- 单条录入：大号日期 / 实时预览（手机端显示大日期）---------- */
+.entry-date-big { display: none; }
+.entry-preview {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+
+/* ---------- 编辑弹窗 ---------- */
+.price-btn-lg { padding: 10px 20px; font-size: 15px; }
+.edit-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.edit-preview.edit-preview-warn { background: var(--danger-dim); color: var(--danger); }
+.edit-more { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.edit-more summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+.edit-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* ---------- 删除撤销条 ---------- */
+.undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 16px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-pill);
+  padding: 10px 12px 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 2100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.22s ease, opacity 0.22s ease, visibility 0.22s ease;
+}
+.undo-bar.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); }
+.undo-btn {
+  border: none;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  min-height: 40px;
+  font-family: inherit;
+}
+.undo-btn:active { transform: translateY(1px); }
+.undo-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* ---------- 手机 / 触屏布局（≤768px 或 coarse pointer）---------- */
+@media (max-width: 768px), (pointer: coarse) {
+  /* 输入框 16px，避免 iOS 聚焦自动放大 */
+  input, select, textarea,
+  .batch-table input { font-size: 16px; }
+
+  /* 弹窗标题吸顶：手机滚动卡片时仍能看到「正在录入：2026 年 12 月」 */
+  .modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface);
+  }
+
+  /* 单条录入：逐日大卡片 */
+  .entry-date-big {
+    display: block;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 6px 0 2px;
+  }
+  #tab-records .card-entry .row { flex-direction: column; align-items: stretch; }
+  #tab-records .card-entry .form-group { min-width: 100%; flex: none; }
+  #inputDate { font-size: 22px; font-weight: 700; text-align: center; padding: 10px 12px; }
+  #inputRaw { font-size: 20px; padding: 14px 12px; }
+  .card-entry .price-btn { padding: 12px 22px; font-size: 17px; }
+  #addBtn { width: 100%; min-height: 52px; font-size: 17px; }
+  .entry-preview { font-size: 15px; }
+
+  /* 记录列表（主业 + 额外）：表格行改卡片 */
+  .mobile-cards table,
+  .mobile-cards tbody,
+  .mobile-cards tfoot { display: block; width: 100%; }
+  .mobile-cards thead { display: none; }
+  .mobile-cards tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    position: relative;
+    padding: 10px 12px 10px 42px;
+    margin: 8px 8px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .mobile-cards .extras-table tbody tr { padding-left: 12px; }
+  .mobile-cards tbody td { border: none; padding: 0; }
+  .mobile-cards tbody td:empty { display: none; }
+  .mobile-cards tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 10px 12px;
+    margin: 10px 8px 8px;
+    border-radius: var(--radius);
+    background: var(--accent-dim);
+    font-size: 13px;
+  }
+  .mobile-cards tfoot td { border: none; padding: 0; }
+
+  /* 主业记录卡片字段 */
+  .mobile-cards .records-table tbody td:nth-child(1) {
+    position: absolute;
+    left: 10px;
+    top: 14px;
+  }
+  .mobile-cards .records-table tbody td:nth-child(1) input { width: 20px; height: 20px; }
+  .mobile-cards .records-table tbody td:nth-child(2) { order: 1; font-size: 17px; font-weight: 700; }
+  .mobile-cards .records-table tbody td:nth-child(7) {
+    order: 2;
+    margin-left: auto;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .mobile-cards .records-table tbody td:nth-child(7)::before { content: "金额 "; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .mobile-cards .records-table tbody td:nth-child(3) {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left !important;
+    font-size: 14px !important;
+    word-break: break-all;
+  }
+  .mobile-cards .records-table tbody td:nth-child(4),
+  .mobile-cards .records-table tbody td:nth-child(5),
+  .mobile-cards .records-table tbody td:nth-child(6) {
+    order: 4;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .mobile-cards .records-table tbody td:nth-child(4)::before { content: "合计 "; }
+  .mobile-cards .records-table tbody td:nth-child(5)::before { content: "· 吨数 "; }
+  .mobile-cards .records-table tbody td:nth-child(6)::before { content: "· 单价 "; }
+  .mobile-cards .records-table tbody td:nth-child(8) { order: 5; margin-left: auto; display: flex; gap: 6px; }
+
+  /* 额外记录卡片字段 */
+  .mobile-cards .extras-table tbody td:nth-child(1) { order: 1; font-size: 16px; font-weight: 700; }
+  .mobile-cards .extras-table tbody td:nth-child(6) {
+    order: 2;
+    margin-left: auto;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .mobile-cards .extras-table tbody td:nth-child(6)::before { content: "金额 "; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .mobile-cards .extras-table tbody td:nth-child(2) {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left !important;
+    font-size: 14px !important;
+    word-break: break-all;
+  }
+  .mobile-cards .extras-table tbody td:nth-child(3),
+  .mobile-cards .extras-table tbody td:nth-child(4),
+  .mobile-cards .extras-table tbody td:nth-child(5) {
+    order: 4;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .mobile-cards .extras-table tbody td:nth-child(3)::before { content: "合计 "; }
+  .mobile-cards .extras-table tbody td:nth-child(4)::before { content: "· 吨数 "; }
+  .mobile-cards .extras-table tbody td:nth-child(5)::before { content: "· 单价 "; }
+  .mobile-cards .extras-table tbody td:nth-child(7) { order: 5; margin-left: auto; display: flex; gap: 6px; }
+
+  /* 改 / 删 文字按钮 */
+  .mobile-cards .mini-btn,
+  .mobile-cards .del-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 10px;
+    min-width: 56px;
+  }
+  .mobile-cards .mini-btn::after { content: "改"; font-size: 13px; font-weight: 600; }
+  .mobile-cards .del-btn::after { content: "删"; font-size: 13px; font-weight: 600; }
+
+  /* 批量录入 / 额外账本弹窗：表格行改卡片 */
+  .modal-overlay .batch-table,
+  .modal-overlay .batch-table tbody { display: block; width: 100%; }
+  .modal-overlay .batch-table thead { display: none; }
+  .modal-overlay .batch-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px;
+    margin: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .modal-overlay .batch-table td { border: none; padding: 0; }
+  .modal-overlay .batch-table input {
+    font-size: 18px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  /* 主业批量卡片：日期 + 操作 / 原始数据 / 单价 / 计算结果 */
+  #batchBody .brow td:nth-child(1) { order: 1; font-size: 22px; font-weight: 700; padding-right: 4px; }
+  #batchBody .brow td:nth-child(7) { order: 1; margin-left: auto; }
+  #batchBody .brow td:nth-child(2) { order: 2; flex-basis: 100%; }
+  #batchBody .brow td:nth-child(5) { order: 3; flex-basis: 100%; justify-content: flex-start; padding: 0; }
+  #batchBody .brow .price-mini { padding: 10px 18px; font-size: 16px; }
+  #batchBody .brow td:nth-child(3),
+  #batchBody .brow td:nth-child(4),
+  #batchBody .brow td:nth-child(6) { order: 4; font-size: 14px; text-align: left; padding: 0; }
+  #batchBody .brow td:nth-child(3)::before { content: "合计 "; color: var(--muted); font-family: var(--font-sans); font-weight: 500; }
+  #batchBody .brow td:nth-child(4)::before { content: "· 吨数 "; color: var(--muted); font-family: var(--font-sans); font-weight: 500; }
+  #batchBody .brow td:nth-child(6)::before { content: "· 金额 "; color: var(--muted); font-family: var(--font-sans); font-weight: 500; }
+
+  /* 额外账本卡片：日期 / 操作 / 原始数据 / 单价 / 计算结果 */
+  #extrasInputBody .erow td:nth-child(1) { order: 1; flex: 0 0 120px; }
+  #extrasInputBody .erow td:nth-child(7) { order: 1; margin-left: auto; }
+  #extrasInputBody .erow td:nth-child(2) { order: 2; flex-basis: 100%; }
+  #extrasInputBody .erow td:nth-child(5) { order: 3; flex-basis: 100%; justify-content: flex-start; padding: 0; }
+  #extrasInputBody .erow .price-mini { padding: 10px 18px; font-size: 16px; }
+  #extrasInputBody .erow td:nth-child(3),
+  #extrasInputBody .erow td:nth-child(4),
+  #extrasInputBody .erow td:nth-child(6) { order: 4; font-size: 14px; text-align: left; padding: 0; }
+  #extrasInputBody .erow td:nth-child(3)::before { content: "合计 "; color: var(--muted); font-family: var(--font-sans); font-weight: 500; }
+  #extrasInputBody .erow td:nth-child(4)::before { content: "· 吨数 "; color: var(--muted); font-family: var(--font-sans); font-weight: 500; }
+  #extrasInputBody .erow td:nth-child(6)::before { content: "· 金额 "; color: var(--muted); font-family: var(--font-sans); font-weight: 500; }
+
+  /* 撤销条适配窄屏 */
+  .undo-bar {
+    left: 14px;
+    right: 14px;
+    bottom: 16px;
+    transform: translateY(16px);
+    justify-content: space-between;
+    border-radius: var(--radius);
+  }
+  .undo-bar.show { transform: translateY(0); }
+}

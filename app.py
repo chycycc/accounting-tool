@@ -1,3 +1,4 @@
+import calendar
 import json
 import os
 import re
@@ -119,6 +120,74 @@ def date_sort_key(r):
     return (int(parts[0]), int(parts[1])) if len(parts) == 2 else (0, 0)
 
 
+MONTH_RE = re.compile(r'^\d{4}-(0[1-9]|1[0-2])$')
+
+
+def normalize_date_for_month(date_str, month_key):
+    """把号期规范为 'M.D'（只填日数字时按目标月份补全）。
+
+    数据不变量：号期前缀必须等于所属月份的月数字（如 2026-11 下只能是 11.D），
+    日不能超过目标月份天数。不合法返回 (None, 错误信息)。
+    """
+    year, month = int(month_key[:4]), int(month_key[5:7])
+    v = (date_str or '').strip()
+    mt = re.match(r'^(\d{1,2})\.(\d{1,2})$', v)
+    if mt:
+        mm, dd = int(mt.group(1)), int(mt.group(2))
+        if mm != month:
+            return None, f'号期「{v}」与月份 {month_key} 不一致'
+    elif re.match(r'^\d{1,2}$', v):
+        dd = int(v)
+    else:
+        return None, '号期格式应为如 7.1 或 10.5'
+    days = calendar.monthrange(year, month)[1]
+    if dd < 1 or dd > days:
+        return None, f'{year} 年 {month} 月只有 {days} 天，号期「{v}」无效'
+    return f'{month}.{dd}', None
+
+
+def update_record_in(data, section, record_id, req):
+    """在 data[section] 中按 id 查找并应用编辑请求（raw/price/date/month）。
+
+    返回 (响应体, HTTP 状态码)；未找到记录返回 (None, None)。
+    改月份时同步改写号期前缀（如 11.5 从 2026-11 移到 2026-12 变为 12.5）。
+    """
+    raw = (req.get('raw') or '').strip()
+    try:
+        price = int(req.get('price'))
+    except (TypeError, ValueError):
+        return {'error': '单价无效'}, 400
+    kg = parse_raw_input(raw)
+    if kg <= 0:
+        return {'error': f'无法识别原始数据: {raw}'}, 400
+    req_month = req.get('month')
+    if req_month is not None:
+        req_month = str(req_month).strip()
+        if not MONTH_RE.match(req_month):
+            return {'error': '月份格式不正确'}, 400
+    date_in = req.get('date')
+    if date_in is not None:
+        date_in = str(date_in).strip()
+
+    for month, records in data.get(section, {}).items():
+        for i, r in enumerate(records):
+            if r['id'] == record_id:
+                target_month = req_month or month
+                norm_date, err = normalize_date_for_month(
+                    date_in if date_in is not None else r['date'], target_month)
+                if err:
+                    return {'error': err}, 400
+                r['raw'] = raw
+                r['kg'] = kg
+                r['price'] = price
+                r['date'] = norm_date
+                if target_month != month:
+                    records.pop(i)
+                    data.setdefault(section, {}).setdefault(target_month, []).append(r)
+                return {**r, 'month': target_month}, 200
+    return None, None
+
+
 @app.route('/api/records', methods=['GET'])
 def get_records():
     month = request.args.get('month')
@@ -220,24 +289,12 @@ def delete_record(record_id):
 @app.route('/api/records/<record_id>', methods=['PUT'])
 def update_record(record_id):
     data = load_data()
-    req = request.json
-    raw = (req.get('raw') or '').strip()
-    try:
-        price = int(req.get('price'))
-    except (TypeError, ValueError):
-        return jsonify({'error': '单价无效'}), 400
-    kg = parse_raw_input(raw)
-    if kg <= 0:
-        return jsonify({'error': f'无法识别原始数据: {raw}'}), 400
-    for month, records in data['records'].items():
-        for r in records:
-            if r['id'] == record_id:
-                r['raw'] = raw
-                r['kg'] = kg
-                r['price'] = price
-                save_data(data)
-                return jsonify(r)
-    return jsonify({'error': 'not found'}), 404
+    payload, status = update_record_in(data, 'records', record_id, request.json or {})
+    if status is None:
+        return jsonify({'error': 'not found'}), 404
+    if status == 200:
+        save_data(data)
+    return jsonify(payload), status
 
 
 @app.route('/api/report', methods=['GET'])
@@ -685,24 +742,12 @@ def add_extras_records_batch():
 @app.route('/api/extras/records/<record_id>', methods=['PUT'])
 def update_extras_record(record_id):
     data = load_data()
-    req = request.json
-    raw = (req.get('raw') or '').strip()
-    try:
-        price = int(req.get('price'))
-    except (TypeError, ValueError):
-        return jsonify({'error': '单价无效'}), 400
-    kg = parse_raw_input(raw)
-    if kg <= 0:
-        return jsonify({'error': f'无法识别原始数据: {raw}'}), 400
-    for records in data.get('extras_records', {}).values():
-        for r in records:
-            if r['id'] == record_id:
-                r['raw'] = raw
-                r['kg'] = kg
-                r['price'] = price
-                save_data(data)
-                return jsonify(r)
-    return jsonify({'error': 'not found'}), 404
+    payload, status = update_record_in(data, 'extras_records', record_id, request.json or {})
+    if status is None:
+        return jsonify({'error': 'not found'}), 404
+    if status == 200:
+        save_data(data)
+    return jsonify(payload), status
 
 
 @app.route('/api/extras/records/<record_id>', methods=['DELETE'])

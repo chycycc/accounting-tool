@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23166534'/%3E%3Cpath d='M50 32c-6-4-14-6-22-6v44c8 0 16 2 22 6 6-4 14-6 22-6V26c-8 0-16 2-22 6z' fill='none' stroke='%23FFFFFF' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="/static/chart.umd.min.js"></script>
 <link rel="stylesheet" href="/static/fonts/fonts.css">
-<link rel="stylesheet" href="/static/style.css?v=6">
+<link rel="stylesheet" href="/static/style.css?v=7">
 </head>
 <body>
 <div class="container">
@@ -31,6 +31,7 @@
   <!-- Records Tab -->
   <div id="tab-records">
     <div class="card card-entry fade-in">
+      <div class="month-warn" id="entryMonthWarn" style="display:none;"></div>
       <div class="toolbar">
         <div style="display:flex;gap:8px;align-items:center;">
           <select id="monthSelect" onchange="loadRecords()"></select>
@@ -43,14 +44,15 @@
           <button class="btn btn-outline" onclick="exportExcel()"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"></path></svg>导出 Excel</button>
         </div>
       </div>
+      <div class="entry-date-big" id="entryDateBig"></div>
       <div class="row" style="margin-top:8px;">
         <div class="form-group" style="flex:0.6;">
           <label>号期</label>
-          <input type="text" id="inputDate" inputmode="decimal" aria-label="号期" placeholder="7.1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="validateDateInput(this)">
+          <input type="text" id="inputDate" inputmode="decimal" aria-label="号期" placeholder="7.1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="validateDateInput(this); updateEntryDateBig();">
         </div>
         <div class="form-group" style="flex:1.5;">
           <label>原始数据（空格或+分隔，*表示倍数）</label>
-          <input type="text" id="inputRaw" placeholder="750*5+422 或 183b" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input type="text" id="inputRaw" placeholder="750*5+422 或 183b" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="updateEntryPreview()">
         </div>
         <div class="form-group" style="flex:0.8;">
           <label>单价(元/吨)</label>
@@ -58,6 +60,7 @@
         </div>
         <button class="btn btn-primary" id="addBtn" onclick="addRecord()" style="margin-bottom:1px;">添加</button>
       </div>
+      <div class="entry-preview" id="entryPreview"></div>
     </div>
 
     <div id="records-summary" class="records-summary" style="display:none;">
@@ -91,8 +94,8 @@
       </div>
     </div>
 
-    <div class="card table-wrap fade-in">
-      <table>
+    <div class="card table-wrap fade-in mobile-cards">
+      <table class="records-table">
         <thead>
           <tr><th style="width:30px;"><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th><th>号期</th><th>原始数据</th><th>合计(kg)</th><th>吨数</th><th>单价</th><th>金额(元)</th><th></th></tr>
         </thead>
@@ -113,8 +116,8 @@
         <h3 style="margin:0;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"></path></svg>额外记录</h3>
         <span id="extrasPageCount" style="font-size:12px;color:var(--muted);"></span>
       </div>
-      <div class="table-wrap">
-        <table>
+      <div class="table-wrap mobile-cards">
+        <table class="extras-table">
           <thead><tr><th>日期</th><th>原始数据</th><th>合计(kg)</th><th>吨数</th><th>单价</th><th>金额(元)</th><th></th></tr></thead>
           <tbody id="extrasPageBody"></tbody>
           <tfoot id="extrasPageFoot"></tfoot>
@@ -311,6 +314,7 @@
   <div class="modal modal-wide" tabindex="-1" onclick="event.stopPropagation()">
     <div class="modal-header"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"></path></svg>批量录入 - <span id="batchMonth"></span></div>
     <div class="modal-body" style="max-height:65vh;overflow-y:auto;padding:0;">
+      <div class="month-warn" id="batchMonthWarn" style="display:none;"></div>
       <div style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:var(--surface);z-index:2;">
         <span style="font-size:12px;color:var(--muted);font-weight:600;">批量单价</span>
         <div id="batchToolPrice" style="display:flex;gap:6px;"></div>
@@ -350,6 +354,7 @@
   <div class="modal modal-wide" tabindex="-1" onclick="event.stopPropagation()">
     <div class="modal-header"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"></path></svg>额外账本 - <span id="extrasMonth"></span></div>
     <div class="modal-body" style="max-height:65vh;overflow-y:auto;padding:0;">
+      <div class="month-warn" id="extrasMonthWarn" style="display:none;"></div>
       <div style="padding:12px;border-bottom:1px solid var(--border);">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <span style="font-size:12px;color:var(--muted);font-weight:600;">额外单价</span>
@@ -380,6 +385,10 @@
   </div>
 </div>
 
+<div class="undo-bar" id="undoBar" role="status" aria-live="polite">
+  <span id="undoMsg"></span>
+  <button type="button" class="undo-btn" id="undoBtn" onclick="doUndo()">撤销</button>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -388,6 +397,9 @@ let prices = [];
 let currentMonth = '';
 let selectedPrice = null;
 let recordsById = {};
+let currentRecords = [];
+const MOBILE_MQ = window.matchMedia('(max-width: 768px), (pointer: coarse)');
+function isMobileUI() { return MOBILE_MQ.matches; }
 
 const ICON_TRASH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>';
 const ICON_EDIT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>';
@@ -410,6 +422,93 @@ function toastError(msg) {
   t.classList.add('show', 'error');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show', 'error'), 3200);
+}
+
+// ===== 删除撤销条（10 秒内可撤销，独立于 toast 计时器）=====
+let undoHandler = null;
+let undoTimer = null;
+function showUndo(msg, handler, ms = 10000) {
+  const bar = document.getElementById('undoBar');
+  document.getElementById('undoMsg').textContent = msg;
+  undoHandler = handler;
+  bar.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, ms);
+}
+function hideUndo() {
+  clearTimeout(undoTimer);
+  undoHandler = null;
+  document.getElementById('undoBar').classList.remove('show');
+}
+async function doUndo() {
+  if (!undoHandler) return;
+  const h = undoHandler;
+  hideUndo();
+  try {
+    await h();
+  } catch (e) {
+    toastError('撤销失败');
+  }
+}
+
+// ===== 月份 / 号期工具 =====
+function todayMonthKey() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+}
+function formatMonthZh(month) {
+  const [y, m] = String(month).split('-').map(Number);
+  return `${y} 年 ${m} 月`;
+}
+function daysInMonthKey(month) {
+  const [y, m] = String(month).split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+function dateDay(dateStr) {
+  const s = String(dateStr || '').trim();
+  const mt = s.match(/^(\d{1,2})\.(\d{1,2})$/);
+  if (mt) return parseInt(mt[2]);
+  if (/^\d{1,2}$/.test(s)) return parseInt(s);
+  return 0;
+}
+// 号期规范为 "M.D"：只填日数字时按目标月份补全；前缀必须等于月份、日不能超过当月天数，否则返回 null
+function normalizeDateForMonth(dateStr, month) {
+  const m = Number(String(month).split('-')[1]);
+  const v = String(dateStr || '').trim();
+  let mm, dd;
+  const mt = v.match(/^(\d{1,2})\.(\d{1,2})$/);
+  if (mt) { mm = parseInt(mt[1]); dd = parseInt(mt[2]); }
+  else if (/^\d{1,2}$/.test(v)) { mm = m; dd = parseInt(v); }
+  else return null;
+  if (mm !== m) return null;
+  if (dd < 1 || dd > daysInMonthKey(month)) return null;
+  return `${m}.${dd}`;
+}
+// 推算某月下一个待录号期 "M.D"；当月已录满返回 ''
+function guessNextDate(month, records) {
+  const m = Number(String(month).split('-')[1]);
+  const dim = daysInMonthKey(month);
+  let maxDay = 0;
+  (records || []).forEach(r => { const d = dateDay(r.date); if (d > maxDay) maxDay = d; });
+  if (maxDay > 0) return maxDay < dim ? `${m}.${maxDay + 1}` : '';
+  if (month === todayMonthKey()) { const n = new Date(); return `${m}.${n.getDate()}`; }
+  return `${m}.1`;
+}
+function inputDateFor(month, records) {
+  if (!month) return '';
+  const next = guessNextDate(month, records);
+  if (next) return next;
+  return `${Number(String(month).split('-')[1])}.${daysInMonthKey(month)}`;
+}
+function updateMonthWarn(elId, month) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (month && month !== todayMonthKey()) {
+    el.textContent = `正在录入：${formatMonthZh(month)}（不是当前月份，请确认没有选错月份）`;
+    el.style.display = '';
+  } else {
+    el.style.display = 'none';
+  }
 }
 
 function switchTab(tab) {
@@ -460,15 +559,17 @@ function renderPriceBtns() {
   container.innerHTML = prices.map(p =>
     `<div class="price-btn ${p===selectedPrice?'active':''}" role="radio" tabindex="0" aria-checked="${p===selectedPrice?'true':'false'}" onclick="selectPrice(${p})">${p}</div>`
   ).join('');
+  updateEntryPreview();
 }
 
 function selectPrice(p) {
   selectedPrice = p;
-  document.querySelectorAll('.price-btn').forEach(btn => {
+  document.querySelectorAll('#inputPriceBtns .price-btn').forEach(btn => {
     const active = btn.textContent == p;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
   });
+  updateEntryPreview();
 }
 
 function renderPriceList() {
@@ -508,8 +609,23 @@ async function loadMonths() {
   sel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join('');
   const years = [...new Set(months.map(m => m.split('-')[0]))].sort().reverse();
   yearSel.innerHTML = years.map(y => `<option value="${y}">${y}年</option>`).join('');
-  currentMonth = months[0] || '';
+  const todayKey = todayMonthKey();
+  currentMonth = months.includes(todayKey) ? todayKey : (months[0] || '');
+  sel.value = currentMonth;
   if (currentMonth) loadRecords();
+}
+
+// 确保月份下拉里存在某个月份选项（不改变当前选中值）
+function ensureMonthOption(month) {
+  const sel = document.getElementById('monthSelect');
+  if ([...sel.options].some(o => o.value === month)) return;
+  const opt = document.createElement('option');
+  opt.value = month;
+  opt.textContent = month;
+  sel.appendChild(opt);
+  const sorted = [...sel.options].sort((a, b) => b.value.localeCompare(a.value));
+  sel.innerHTML = sorted.map(o => `<option value="${o.value}">${o.value}</option>`).join('');
+  sel.value = currentMonth;
 }
 
 let modalCallback = null;
@@ -547,13 +663,15 @@ async function modalConfirmFn() {
   if (!modalCallback) { closeModal(); return; }
   btn.disabled = true;
   btn.classList.add('loading');
+  let keepOpen = false;
   try {
-    await modalCallback();
+    const result = await modalCallback();
+    if (result === false) keepOpen = true;
   } finally {
     btn.disabled = false;
     btn.classList.remove('loading');
   }
-  closeModal();
+  if (!keepOpen) closeModal();
 }
 
 // Esc 关闭最上层弹窗
@@ -641,6 +759,11 @@ async function loadRecords() {
   const records = await (await fetch(API+`/api/records?month=${currentMonth}`)).json();
   recordsById = {};
   records.forEach(r => { recordsById[r.id] = r; });
+  currentRecords = records;
+  document.getElementById('inputDate').value = inputDateFor(currentMonth, records);
+  updateMonthWarn('entryMonthWarn', currentMonth);
+  updateEntryDateBig();
+  updateEntryPreview();
   const tbody = document.getElementById('recordsBody');
   const foot = document.getElementById('recordsFoot');
   const empty = document.getElementById('emptyMsg');
@@ -710,28 +833,110 @@ function validateDateInput(input) {
   return ok;
 }
 
+// ===== 编辑弹窗（主业 + 额外账本共用）=====
+let editSelectedPrice = null;
+
+function editPriceBtnsHtml(priceList, current) {
+  return priceList.map(p => `<span class="price-btn price-btn-lg ${p===current?'active':''}" role="radio" tabindex="0" aria-checked="${p===current?'true':'false'}" data-price="${p}" onclick="selectEditPrice(${p})">${p}</span>`).join('');
+}
+
+function selectEditPrice(p) {
+  editSelectedPrice = p;
+  document.querySelectorAll('#editPriceBtns .price-btn').forEach(btn => {
+    const active = parseInt(btn.dataset.price) === p;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+  });
+  updateEditPreview();
+}
+
+function monthOptionsHtml(monthKey) {
+  const baseYear = Number(String(monthKey).split('-')[0]);
+  let html = '';
+  for (let y = baseYear - 1; y <= baseYear + 1; y++) {
+    for (let m = 1; m <= 12; m++) {
+      const key = `${y}-${String(m).padStart(2, '0')}`;
+      html += `<option value="${key}" ${key === monthKey ? 'selected' : ''}>${y} 年 ${m} 月</option>`;
+    }
+  }
+  return html;
+}
+
+function editModalBodyHtml(rec, priceList) {
+  return `<div class="form-group"><label>原始数据</label><input type="text" id="editRaw" value="${esc(rec.raw)}" placeholder="如 750×5 或 183b" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="updateEditPreview()"></div>
+<div class="form-group" style="margin-top:10px;"><label>单价(元/吨)</label><div class="price-btns" id="editPriceBtns" role="radiogroup">${editPriceBtnsHtml(priceList, rec.price)}</div></div>
+<div class="form-group" style="margin-top:10px;"><label>号期</label><input type="text" id="editDate" value="${esc(rec.date)}" inputmode="decimal" oninput="updateEditPreview()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+<div class="edit-preview" id="editPreview"></div>
+<details class="edit-more">
+  <summary>更多（移动到其他月份）</summary>
+  <div class="form-group" style="margin-top:8px;"><label>所属月份</label><select id="editMonth" onchange="onEditMonthChange()">${monthOptionsHtml(currentMonth)}</select></div>
+  <p class="edit-hint">修改后记录将移动到所选月份，号期前缀会同步改为该月份。</p>
+</details>`;
+}
+
+function updateEditPreview() {
+  const el = document.getElementById('editPreview');
+  if (!el) return;
+  const raw = document.getElementById('editRaw').value;
+  const {nums, bagKg} = parseRaw(raw);
+  const kg = nums.reduce((s,n)=>s+n,0) + bagKg;
+  const price = editSelectedPrice || 0;
+  const date = document.getElementById('editDate').value.trim();
+  const month = document.getElementById('editMonth').value || currentMonth;
+  const parts = [];
+  if (kg) parts.push(`合计 ${kg.toLocaleString()} kg · ${(kg/1000).toFixed(3)} 吨 · ${(kg/1000*price).toFixed(2)} 元`);
+  else if (raw.trim()) parts.push('无法识别原始数据');
+  if (month && month !== currentMonth) parts.push(`将移动到 ${formatMonthZh(month)}（号期前缀改为 ${Number(month.split('-')[1])}.x）`);
+  if (date && !normalizeDateForMonth(date, month)) parts.push('号期不合法（需在所选月份内）');
+  el.textContent = parts.join(' · ');
+  el.style.display = parts.length ? '' : 'none';
+  el.classList.toggle('edit-preview-warn', date !== '' && !normalizeDateForMonth(date, month));
+}
+
+// 切换目标月份时，号期前缀自动跟着改，日保留（超过目标月天数则截到最后一天）
+function onEditMonthChange() {
+  const month = document.getElementById('editMonth').value;
+  const dateEl = document.getElementById('editDate');
+  const day = dateDay(dateEl.value);
+  if (day) {
+    const m = Number(month.split('-')[1]);
+    dateEl.value = `${m}.${Math.min(day, daysInMonthKey(month))}`;
+  }
+  updateEditPreview();
+}
+
 function editRecord(id) {
   const rec = recordsById[id];
   if (!rec) return;
-  const priceOpts = prices.map(p => `<option value="${p}" ${p===rec.price?'selected':''}>${p}元/吨</option>`).join('');
+  const priceList = prices.includes(rec.price) ? prices : [...prices, rec.price].sort((a, b) => a - b);
+  const origMonth = currentMonth;
+  editSelectedPrice = rec.price;
   showModal({
     title: `编辑记录 ${rec.date}`,
-    body: `<div class="form-group"><label>原始数据</label><input type="text" id="editRaw" value="${esc(rec.raw)}" placeholder="如 750×5 或 183b" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
-<div class="form-group" style="margin-top:10px;"><label>单价(元/吨)</label><select id="editPrice">${priceOpts}</select></div>`,
+    body: editModalBodyHtml(rec, priceList),
     confirmText: '保存',
     onConfirm: async () => {
       const raw = document.getElementById('editRaw').value.trim();
-      const price = parseInt(document.getElementById('editPrice').value);
-      if (!raw) return toastError('请填写原始数据');
-      const res = await fetch(API+'/api/records/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({raw, price})});
+      const price = editSelectedPrice;
+      const targetMonth = document.getElementById('editMonth').value || origMonth;
+      const dateRaw = document.getElementById('editDate').value.trim();
+      if (!raw) { toastError('请填写原始数据'); return false; }
+      if (!price) { toastError('请选择单价'); return false; }
+      const date = normalizeDateForMonth(dateRaw, targetMonth);
+      if (!date) { toastError(`号期「${dateRaw}」不合法：应为 ${formatMonthZh(targetMonth)} 内的日期`); return false; }
+      const res = await fetch(API+'/api/records/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({raw, price, date, month: targetMonth})});
       if (!res.ok) {
         const err = await res.json().catch(()=>({}));
-        return toastError(err.error || '保存失败');
+        toastError(err.error || '保存失败');
+        return false;
       }
-      loadRecords();
-      toast('已更新');
+      if (targetMonth !== origMonth) ensureMonthOption(targetMonth);
+      await loadRecords();
+      toast(targetMonth !== origMonth ? `已保存，记录已移动到 ${formatMonthZh(targetMonth)}` : '已更新');
+      return true;
     }
   });
+  updateEditPreview();
 }
 
 function exportData() {
@@ -759,13 +964,39 @@ async function importData(input) {
   });
 }
 
+function updateEntryDateBig() {
+  const el = document.getElementById('entryDateBig');
+  if (!el) return;
+  const v = document.getElementById('inputDate').value.trim();
+  const mt = v.match(/^(\d{1,2})\.(\d{1,2})$/);
+  if (!mt && !/^\d{1,2}$/.test(v)) { el.textContent = ''; return; }
+  const month = mt ? parseInt(mt[1]) : (currentMonth ? Number(currentMonth.split('-')[1]) : 0);
+  const day = mt ? parseInt(mt[2]) : parseInt(v);
+  el.textContent = `${month} 月 ${day} 日`;
+}
+
+function updateEntryPreview() {
+  const el = document.getElementById('entryPreview');
+  if (!el) return;
+  const raw = document.getElementById('inputRaw').value;
+  const {nums, bagKg} = parseRaw(raw);
+  const kg = nums.reduce((s,n)=>s+n,0) + bagKg;
+  if (!kg) { el.textContent = ''; el.style.display = 'none'; return; }
+  const price = selectedPrice || prices[0] || 0;
+  el.style.display = '';
+  el.textContent = `合计 ${kg.toLocaleString()} kg · ${(kg/1000).toFixed(3)} 吨 · ${(kg/1000*price).toFixed(2)} 元`;
+}
+
 async function addRecord() {
-  const date = document.getElementById('inputDate').value.trim();
+  const dateRaw = document.getElementById('inputDate').value.trim();
   const raw = document.getElementById('inputRaw').value.trim();
-  if (!date || !raw) return toastError('请填写号期和原始数据');
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(date)) return toastError('号期格式应为如 7.1 或 10.5');
+  if (!dateRaw || !raw) return toastError('请填写号期和原始数据');
   if (!currentMonth) return toastError('请先选择或创建月份');
   if (!selectedPrice) return toastError('请先添加单价档位');
+  const date = normalizeDateForMonth(dateRaw, currentMonth);
+  if (!date) return toastError(`号期「${dateRaw}」不对：应为 ${formatMonthZh(currentMonth)} 内的日期，如 ${currentMonth.split('-')[1]}.1，或只填日数字`);
+  const {nums, bagKg} = parseRaw(raw);
+  if (nums.reduce((s,n)=>s+n,0) + bagKg <= 0) return toastError(`无法识别原始数据: ${raw}`);
   const btn = document.getElementById('addBtn');
   btn.disabled = true;
   btn.classList.add('loading');
@@ -775,10 +1006,14 @@ async function addRecord() {
       const err = await res.json().catch(()=>({}));
       return toastError(err.error || '添加失败');
     }
-    document.getElementById('inputDate').value = '';
+    const withNew = currentRecords.concat([{date}]);
+    const next = guessNextDate(currentMonth, withNew);
+    document.getElementById('inputDate').value = next || inputDateFor(currentMonth, withNew);
     document.getElementById('inputRaw').value = '';
+    updateEntryDateBig();
+    updateEntryPreview();
     loadRecords();
-    toast('添加成功');
+    toast(next ? '添加成功' : '添加成功，本月已全部录完');
   } finally {
     btn.disabled = false;
     btn.classList.remove('loading');
@@ -786,15 +1021,25 @@ async function addRecord() {
 }
 
 async function deleteRecord(id) {
+  const rec = recordsById[id];
+  const month = currentMonth;
   showModal({
     title: '确认删除这条记录？',
-    body: '<p style="color:var(--muted);">删除后不可恢复，确定要删除吗？</p>',
+    body: '<p style="color:var(--muted);">删除后 10 秒内可在页面下方撤销，确定要删除吗？</p>',
     confirmText: '删除',
     danger: true,
     onConfirm: async () => {
       await fetch(API+'/api/records/'+id, {method:'DELETE'});
       loadRecords();
       toast('已删除');
+      if (rec) {
+        showUndo(`已删除 ${rec.date} 的记录`, async () => {
+          const res = await fetch(API+'/api/records', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({month, date: rec.date, raw: rec.raw, price: rec.price})});
+          if (!res.ok) { toastError('撤销失败'); return; }
+          await loadRecords();
+          toast('已撤销删除');
+        });
+      }
     }
   });
 }
@@ -816,15 +1061,26 @@ function updateBatchDelBtn() {
 function batchDelete() {
   const ids = [...document.querySelectorAll('.row-check:checked')].map(cb => cb.dataset.id);
   if (!ids.length) return;
+  const recs = ids.map(id => recordsById[id]).filter(Boolean);
+  const month = currentMonth;
   showModal({
     title: `确认删除 ${ids.length} 条记录？`,
-    body: '<p style="color:var(--muted);">删除后不可恢复，确定要删除吗？</p>',
+    body: '<p style="color:var(--muted);">删除后 10 秒内可在页面下方撤销，确定要删除吗？</p>',
     confirmText: '删除',
     danger: true,
     onConfirm: async () => {
       await fetch(API+'/api/records/batch', {method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids})});
       loadRecords();
       toast(`已删除 ${ids.length} 条记录`);
+      if (recs.length) {
+        showUndo(`已删除 ${recs.length} 条记录`, async () => {
+          const res = await fetch(API+'/api/records/batch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({month, records: recs.map(r => ({date: r.date, raw: r.raw, price: r.price}))})});
+          const r = await res.json().catch(()=>({}));
+          if (!res.ok || r.skipped > 0) { toastError('撤销失败'); return; }
+          await loadRecords();
+          toast('已撤销删除');
+        });
+      }
     }
   });
 }
@@ -1109,7 +1365,8 @@ let extrasTriggerEl = null;
 function openExtrasModal() {
   if (!currentMonth) return toastError('请先选择月份');
   extrasTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  document.getElementById('extrasMonth').textContent = currentMonth;
+  document.getElementById('extrasMonth').textContent = formatMonthZh(currentMonth);
+  updateMonthWarn('extrasMonthWarn', currentMonth);
   const overlay = document.getElementById('extrasOverlay');
   overlay.classList.add('show');
   overlay.setAttribute('role', 'dialog');
@@ -1224,34 +1481,53 @@ async function submitExtras() {
 function editExtrasRecord(id) {
   const rec = extrasById[id];
   if (!rec) return;
-  const priceOpts = extrasPrices.map(p => `<option value="${p}" ${p===rec.price?'selected':''}>${p}元/吨</option>`).join('');
+  const priceList = extrasPrices.includes(rec.price) ? extrasPrices : [...extrasPrices, rec.price].sort((a, b) => a - b);
+  const origMonth = currentMonth;
+  editSelectedPrice = rec.price;
   showModal({
     title: `编辑额外记录 ${rec.date}`,
-    body: `<div class="form-group"><label>原始数据</label><input type="text" id="editExtrasRaw" value="${esc(rec.raw)}" placeholder="如 400+300" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
-<div class="form-group" style="margin-top:10px;"><label>单价(元/吨)</label><select id="editExtrasPrice">${priceOpts}</select></div>`,
+    body: editModalBodyHtml(rec, priceList),
     confirmText: '保存',
     onConfirm: async () => {
-      const raw = document.getElementById('editExtrasRaw').value.trim();
-      const price = parseInt(document.getElementById('editExtrasPrice').value);
-      if (!raw) return toastError('请填写原始数据');
-      const res = await fetch(API+'/api/extras/records/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({raw, price})});
-      if (!res.ok) { const err = await res.json().catch(()=>({})); return toastError(err.error || '保存失败'); }
+      const raw = document.getElementById('editRaw').value.trim();
+      const price = editSelectedPrice;
+      const targetMonth = document.getElementById('editMonth').value || origMonth;
+      const dateRaw = document.getElementById('editDate').value.trim();
+      if (!raw) { toastError('请填写原始数据'); return false; }
+      if (!price) { toastError('请选择单价'); return false; }
+      const date = normalizeDateForMonth(dateRaw, targetMonth);
+      if (!date) { toastError(`号期「${dateRaw}」不合法：应为 ${formatMonthZh(targetMonth)} 内的日期`); return false; }
+      const res = await fetch(API+'/api/extras/records/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({raw, price, date, month: targetMonth})});
+      if (!res.ok) { const err = await res.json().catch(()=>({})); toastError(err.error || '保存失败'); return false; }
+      if (targetMonth !== origMonth) ensureMonthOption(targetMonth);
       await loadExtrasPage();
-      toast('已更新');
+      toast(targetMonth !== origMonth ? `已保存，记录已移动到 ${formatMonthZh(targetMonth)}` : '已更新');
+      return true;
     }
   });
+  updateEditPreview();
 }
 
 async function deleteExtrasRecord(id) {
+  const rec = extrasById[id];
+  const month = currentMonth;
   showModal({
     title: '确认删除这条额外记录？',
-    body: '<p style="color:var(--muted);">删除后不可恢复，确定要删除吗？</p>',
+    body: '<p style="color:var(--muted);">删除后 10 秒内可在页面下方撤销，确定要删除吗？</p>',
     confirmText: '删除',
     danger: true,
     onConfirm: async () => {
       await fetch(API+'/api/extras/records/'+id, {method:'DELETE'});
       await loadExtrasPage();
       toast('已删除');
+      if (rec) {
+        showUndo(`已删除额外记录 ${rec.date}`, async () => {
+          const res = await fetch(API+'/api/extras/records', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({month, date: rec.date, raw: rec.raw, price: rec.price})});
+          if (!res.ok) { toastError('撤销失败'); return; }
+          await loadExtrasPage();
+          toast('已撤销删除');
+        });
+      }
     }
   });
 }
@@ -1364,7 +1640,8 @@ function openBatchModal() {
   if (!currentMonth) return toastError('请先选择月份');
   if (!prices.length) return toastError('请先添加单价档位');
   batchTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  document.getElementById('batchMonth').textContent = currentMonth;
+  document.getElementById('batchMonth').textContent = formatMonthZh(currentMonth);
+  updateMonthWarn('batchMonthWarn', currentMonth);
   const tbody = document.getElementById('batchBody');
   const [year, month] = currentMonth.split('-').map(Number);
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -1381,6 +1658,12 @@ function openBatchModal() {
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-labelledby', 'batchMonth');
   overlay.querySelector('.modal').focus();
+  if (isMobileUI()) {
+    // 手机卡片模式：自动定位到下一条待录日期（已录满则回到第一天）
+    const nextDay = dateDay(guessNextDate(currentMonth, currentRecords)) || 1;
+    const row = document.querySelector(`#batchBody .brow[data-day="${nextDay}"]`);
+    if (row) setTimeout(() => row.scrollIntoView({ block: 'center' }), 60);
+  }
 }
 
 function addBatchRow(day) {
@@ -1723,8 +2006,17 @@ document.querySelectorAll('.tab').forEach((el, i) => {
 });
 ['records','report','settings'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== savedTab));
 
+// 手机端主按钮文案（电脑端仍为「添加」，不引入卡片界面）
+function applyMobileLabels() {
+  const addBtn = document.getElementById('addBtn');
+  if (addBtn) addBtn.textContent = isMobileUI() ? '保存，下一天' : '添加';
+}
+if (MOBILE_MQ.addEventListener) MOBILE_MQ.addEventListener('change', applyMobileLabels);
+else if (MOBILE_MQ.addListener) MOBILE_MQ.addListener(applyMobileLabels);
+
 // Load data, then render report if needed
 async function initApp() {
+  applyMobileLabels();
   await loadPrices();
   await loadExtrasPrices();
   await loadMonths();

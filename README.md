@@ -51,6 +51,10 @@
 - 工业风设计（Inter + JetBrains Mono 等宽数字）
 - 图表千分位显示，移动端自适应
 - 图表库与字体全部本地化，无外网请求
+- **电脑端**：保留密集表格与「添加」按钮，批量录入支持 Tab / Shift+Tab 逐日切换、↑↓ 切换单价
+- **手机端**（宽度 ≤768px 或触屏）：记录/额外记录卡片列表；单条录入逐日大卡片 +「保存，下一天」；批量录入与额外账本卡片化；输入框 16px 防 iOS 自动缩放
+- **防误录**：号期自动推算为下一天；所选月份不是当前月份时录入入口顶部显示醒目警告条
+- **录错可改**：编辑弹窗可改原始数据、单价、号期、所属月份，并实时预览 kg / 吨 / 金额；删除后 10 秒内可撤销（单条、批量、额外账本均支持）
 
 ## 快速开始
 
@@ -138,7 +142,7 @@ accounting-tool/
 | GET | `/api/months` | 获取所有月份 |
 | GET | `/api/records?month=2026-07` | 获取某月记录 |
 | POST | `/api/records` | 添加记录 |
-| PUT | `/api/records/<id>` | 编辑记录（raw/price，kg 重算） |
+| PUT | `/api/records/<id>` | 编辑记录（raw/price/可选 date 号期、month 目标月份，kg 重算；改月份时号期前缀同步改写） |
 | DELETE | `/api/records/<id>` | 删除记录 |
 | GET | `/api/report?year=2026` | 获取年度报表 |
 | GET | `/api/top10?year=2026` | TOP 10 单日排行 |
@@ -151,7 +155,7 @@ accounting-tool/
 | GET | `/api/extras/months` | 额外账本月份列表 |
 | GET/POST | `/api/extras/records?month=` | 额外记录列表 / 单条添加 |
 | POST | `/api/extras/records/batch` | 额外记录批量添加（无效行跳过） |
-| PUT/DELETE | `/api/extras/records/<id>` | 编辑 / 删除额外记录 |
+| PUT/DELETE | `/api/extras/records/<id>` | 编辑（raw/price/可选 date、month）/ 删除额外记录 |
 
 ## 技术栈
 
